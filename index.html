@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RupeeFlow — Personal Expense Tracker</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">₹</div>
+        <div>
+          <span class="brand-name">RupeeFlow</span>
+          <small class="brand-sub">Personal Finance</small>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main Navigation">
+        <button class="nav-btn active" data-section="dashboard">
+          <span>📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-btn" data-section="transactions">
+          <span>💳</span>
+          <span>Transactions</span>
+        </button>
+        <button class="nav-btn" data-section="breakdown">
+          <span>📈</span>
+          <span>Expense Breakdown</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-note">
+        <p>Saved locally in your browser via LocalStorage.</p>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main-area">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">☰</button>
+          <div>
+            <h1 id="pageTitle">Dashboard</h1>
+            <p class="subtitle" id="todayLabel"></p>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="openAddModalBtn">+ Add Transaction</button>
+      </header>
+
+      <!-- Summary Cards -->
+      <section class="summary-grid" id="summarySection" aria-label="Financial Summary">
+        <article class="summary-card">
+          <span class="card-label">Total Balance</span>
+          <strong class="card-value" id="totalBalance">₹0</strong>
+          <span class="card-hint">Income minus Expenses</span>
+        </article>
+        <article class="summary-card">
+          <span class="card-label">Total Income</span>
+          <strong class="card-value text-income" id="totalIncome">₹0</strong>
+          <span class="card-hint">All incoming funds</span>
+        </article>
+        <article class="summary-card">
+          <span class="card-label">Total Expenses</span>
+          <strong class="card-value text-expense" id="totalExpenses">₹0</strong>
+          <span class="card-hint">All outgoing spend</span>
+        </article>
+        <article class="summary-card">
+          <span class="card-label">Transactions</span>
+          <strong class="card-value" id="totalCount">0</strong>
+          <span class="card-hint">Recorded entries</span>
+        </article>
+      </section>
+
+      <!-- Content Grid: Transactions + Expense Breakdown -->
+      <div class="content-grid">
+        <!-- Transaction History -->
+        <section class="panel" id="transactionsSection">
+          <div class="panel-header">
+            <div>
+              <h2>Transaction History</h2>
+              <p class="panel-sub" id="visibleCount">0 transactions shown</p>
+            </div>
+          </div>
+
+          <!-- Filter & Sort Controls -->
+          <div class="filters-bar">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Search by title..."
+              autocomplete="off"
+            />
+
+            <select id="typeFilter" aria-label="Filter by type">
+              <option value="all">All Types</option>
+              <option value="income">Income Only</option>
+              <option value="expense">Expense Only</option>
+            </select>
+
+            <select id="categoryFilter" aria-label="Filter by category">
+              <option value="all">All Categories</option>
+            </select>
+
+            <select id="sortOrder" aria-label="Sort transactions">
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th class="align-right">Amount</th>
+                  <th class="align-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-state hidden" id="emptyState">
+            <div class="empty-icon">🧾</div>
+            <h3 id="emptyTitle">No transactions yet</h3>
+            <p id="emptyText">Add your first income or expense to start tracking your balance.</p>
+          </div>
+        </section>
+
+        <!-- Expense Breakdown -->
+        <section class="panel" id="breakdownSection">
+          <div class="panel-header">
+            <div>
+              <h2>Expense Breakdown</h2>
+              <p class="panel-sub">Category-wise spending & share</p>
+            </div>
+          </div>
+          <div class="breakdown-list" id="breakdownList"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Add / Edit Transaction Modal -->
+  <div class="modal-backdrop hidden" id="txModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Transaction</h2>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Close modal">✕</button>
+      </div>
+
+      <form id="txForm" novalidate>
+        <input type="hidden" id="txId" />
+
+        <div class="form-group">
+          <label for="txTitle">Title / Description *</label>
+          <input type="text" id="txTitle" placeholder="e.g., Grocery shopping or Freelance invoice" maxlength="100" />
+          <small class="error-msg hidden" id="titleError">Please enter a transaction title.</small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="txAmount">Amount (₹) *</label>
+            <input type="number" id="txAmount" placeholder="0.00" min="0.01" step="0.01" />
+            <small class="error-msg hidden" id="amountError">Enter a positive amount greater than 0.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="txType">Type *</label>
+            <select id="txType">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="txCategory">Category *</label>
+            <select id="txCategory"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="txDate">Date *</label>
+            <input type="date" id="txDate" />
+            <small class="error-msg hidden" id="dateError">Please select a valid date.</small>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveTxBtn">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
